@@ -248,6 +248,49 @@ async function run() {
     if (!toggled.initial || !toggled.disabled || !toggled.restored)
       throw Error('Flag toggle failed: ' + JSON.stringify(toggled));
 
+    // Verify actual rendered pixels. A valid pattern reference and a decoded
+    // file can still paint only terrain if the image lies outside its tile.
+    const viewBeforePixelCheck = await page.evaluate(async () => {
+      const saved = {...view};
+      const flag = new Image();
+      flag.src = 'flag-textures/be.png';
+      await flag.decode();
+      setView({x:532,y:345,w:52,h:52},false);
+      return saved;
+    });
+    await page.waitForFunction(() => document.getElementById('land-BEL').getBoundingClientRect().width > 65);
+    const flagScreenshot = await page.screenshot({path: path.join(reportDir, 'bel-flag-pixels.png')});
+    const belgianFlagPixels = await page.evaluate(async encoded => {
+      const screenshot = new Image();
+      screenshot.src = 'data:image/png;base64,' + encoded;
+      await screenshot.decode();
+      const canvas = new OffscreenCanvas(screenshot.width, screenshot.height);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(screenshot, 0, 0);
+      const country = document.getElementById('land-BEL');
+      const rect = country.getBoundingClientRect();
+      const inverse = country.getScreenCTM().inverse();
+      const left = Math.ceil(rect.left), top = Math.ceil(rect.top);
+      const width = Math.floor(rect.right) - left, height = Math.floor(rect.bottom) - top;
+      const {data} = ctx.getImageData(left, top, width, height);
+      const counts = {black:0, yellow:0, red:0};
+      for (let y=0; y<height; y+=2) {
+        for (let x=0; x<width; x+=2) {
+          const point = new DOMPoint(left+x+.5, top+y+.5).matrixTransform(inverse);
+          if (!country.isPointInFill(point)) continue;
+          const offset = (y*width+x)*4;
+          const [r,g,b] = [data[offset],data[offset+1],data[offset+2]];
+          if (r < 10 && g < 10 && b < 10) counts.black++;
+          if (r > 245 && g > 200 && g < 230 && b < 25) counts.yellow++;
+          if (r > 230 && g < 40 && b > 35 && b < 65) counts.red++;
+        }
+      }
+      return counts;
+    }, flagScreenshot.toString('base64'));
+    if (Object.values(belgianFlagPixels).some(count => count < 10))
+      throw Error('Belgium flag has missing visible bands: ' + JSON.stringify(belgianFlagPixels));
+    await page.evaluate(saved => setView(saved,false), viewBeforePixelCheck);
+
     const conquest = await page.evaluate(() => {
       const foreign = document.getElementById('land-BLR');
       const fit = window.GeoPrzygodaFitFlag('USA', 'BLR', foreign, 0);
@@ -479,9 +522,10 @@ async function run() {
       stripePieces: before.stripePieces,
       zoomedCountries: zoomed,
       flagsToggle: toggled,
+      belgianFlagPixels,
       restoredOverviewGeometry: true,
       battleForeignFlag: conquest,
-      screenshotFiles: ['world.png', 'poland-belarus-battle.png',
+      screenshotFiles: ['world.png', 'bel-flag-pixels.png', 'poland-belarus-battle.png',
         ...zoomTargets.map(x => x.toLowerCase() + '-zoom.png')],
       plan6Encyclopedia: plan6,
       plan6History: historyCheck,

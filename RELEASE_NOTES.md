@@ -1,6 +1,7 @@
 GeoPrzygoda — integracja mapy Android
 
 - Widok świata korzysta z jednej rastrowej warstwy 238 flag przyciętych do geometrii mapy. Przy zbliżeniu WebView ładuje widoczne flagi na szczegółowych obrysach i ma awaryjny wariant SVG.
+- Kafelki wzorców SVG pozycjonują flagę wewnątrz kafelka. Test pikseli potwierdza widoczne czarny, żółty i czerwony pas Belgii.
 - Do atlasu dodano wyszukiwarkę wysp i archipelagów oraz szczegółowe dane Natural Earth 1:10m. Małe wyspy w widoku świata mają jednolite wypełnienie, z zachowaniem zaakceptowanego układu Kanady.
 - Aktualizowanie flag przy zbliżeniu jest wstrzymywane do zakończenia gestu, także podczas gestu dwoma palcami.
 - W panelu istniejącej kampanii pojawiają się animowane oddziały z flagami. Animację zatrzymuje pauza, a zakończenie bitwy zamyka warstwę oddziałów.

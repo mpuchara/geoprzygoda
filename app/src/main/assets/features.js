@@ -511,8 +511,10 @@
     // Android WebView versions silently fail to paint nested SVG images.
     // An image decoding/loading failure must never make a country disappear.
     const backing = document.createElementNS(ns, 'rect');
+    // The pattern already positions the tile. Its children are local to the
+    // tile, so using the country's x/y a second time can paint it outside.
     for (const [attr, value] of Object.entries({
-      x: box.x, y: box.y, width: box.width, height: box.height
+      x: 0, y: 0, width: box.width, height: box.height
     })) backing.setAttribute(attr, String(value));
     backing.setAttribute('fill', background || piece.getAttribute('fill') || '#a8d77e');
     pattern.append(backing);
@@ -520,7 +522,7 @@
     image.setAttribute('href', asset);
     image.setAttributeNS('http://www.w3.org/1999/xlink', 'href', asset);
     for (const [attr, value] of Object.entries({
-      x: box.x, y: box.y, width: box.width, height: box.height
+      x: 0, y: 0, width: box.width, height: box.height
     })) image.setAttribute(attr, String(value));
     // PreserveAspectRatio="none" is allowed exclusively for verified simple
     // bands. Every emblem, crescent, star and cross retains 4:3 geometry.
