@@ -39,19 +39,19 @@ async function connect(){
         clearTimeout(timer);
         msg.error?reject(Error(msg.error.message)):resolve(msg.result);
       });
-      const call=(method,params={})=>new Promise((resolve,reject)=>{
+      const call=(method,params={},timeout=12000)=>new Promise((resolve,reject)=>{
         const id=++serial;
         const timer=setTimeout(()=>{
           pending.delete(id);
           const expression=params.expression?.slice(0,90);
           reject(Error('Android WebView did not respond to '+method+(expression?' ('+expression+')':'')));
-        },12000);
+        },timeout);
         pending.set(id,{resolve,reject,timer});
         ws.send(JSON.stringify({id,method,params}));
       });
-      const evaluate=async expression=>{
+      const evaluate=async (expression,timeout)=>{
         const result=await call('Runtime.evaluate',
-          {expression,returnByValue:true,awaitPromise:true});
+          {expression,returnByValue:true,awaitPromise:true},timeout);
         if(result.exceptionDetails)throw Error(result.exceptionDetails.text);
         return result.result?.value;
       };
@@ -101,14 +101,21 @@ async function checkWebView(evaluate,url){
   if(!ready)throw Error('Map not loaded in Android WebView at '+url);
   console.log('Android WebView map entry point found');
   await evaluate('document.querySelector("#welcome:not(.hidden):not(.leaving) #skip-name")?.click()');
+  // Cold-start flag initialization on the software-rendered CI emulator can
+  // temporarily prevent Runtime.evaluate from responding. Measure this phase
+  // separately so stalls during subsequent map interaction still fail promptly.
+  const flagInitStart=Date.now();
+  const flagInitDeadline=flagInitStart+180000;
   let complete=false;
-  for(let i=0;i<160;i++){
-    complete=await evaluate('!!window.GeoPrzygodaFlagStatus?.().complete && document.getElementById("welcome").classList.contains("hidden")');
+  while(Date.now()<flagInitDeadline){
+    const remaining=flagInitDeadline-Date.now();
+    complete=await evaluate('!!window.GeoPrzygodaFlagStatus?.().complete && document.getElementById("welcome").classList.contains("hidden")',remaining);
     if(complete)break;
     await sleep(250);
   }
   if(!complete)throw Error('Flag init not completed in WebView');
   const evidence=await evaluate('('+inspectFlags.toString()+')()');
+  evidence.flagInitialisationMs=Date.now()-flagInitStart;
   fs.writeFileSync('webview-evidence/report.json',JSON.stringify(evidence,null,2));
   console.log('Android WebView flag overview',JSON.stringify(evidence));
   saveScreen('webview');
