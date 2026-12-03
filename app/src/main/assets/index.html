@@ -62,7 +62,16 @@ map.addEventListener('pointerup',e=>{if(!pointers.has(e.pointerId))return;const 
 map.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);gesture=null;});map.addEventListener('click',e=>{const a=e.target.closest('[data-country]');if(!a)return;e.preventDefault();if(performance.now()<suppressClickUntil)return;openCountry(a.dataset.country);});map.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?.82:1.22);},{passive:false});
 let resizeTimer;function handleResize(){clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(selected)focusCountry(selected);else resetMap(false);},150);}window.addEventListener('resize',handleResize);document.addEventListener('fullscreenchange',handleResize);
 function showWelcome(isEditing=false){editing=isEditing;app.inert=true;$('welcome').classList.remove('hidden','leaving');$('username').value=readStore('geo-player-name');if(!started)app.classList.add('pre-enter');}
-function enterWorld(skip=false){const name=skip?'Gość':$('username').value.trim().slice(0,24)||'Gość';writeStore('geo-player-name',name==='Gość'?'':name);$('username-display').textContent='Cześć, '+name+'!';$('username').blur();app.inert=false;app.classList.remove('pre-enter');$('welcome').classList.add('leaving');started=true;setTimeout(()=>{$('welcome').classList.add('hidden');$('open-search').focus({preventScroll:true});},reduced?20:900);resetMap(false);}
+function enterWorld(skip=false){
+  const name=skip?'':$('username').value.trim().slice(0,24);
+  writeStore('geo-player-name',name);
+  writeStore('geo-welcome-completed','yes');
+  $('username-display').textContent='Cześć, '+(name||'Gość')+'!';
+  $('username').blur();app.inert=false;app.classList.remove('pre-enter');
+  $('welcome').classList.add('leaving');started=true;
+  setTimeout(()=>{$('welcome').classList.add('hidden');$('open-search').focus({preventScroll:true});},reduced?20:900);
+  resetMap(false);
+}
 $('username-form').addEventListener('submit',e=>{e.preventDefault();enterWorld(false);});$('skip-name').onclick=()=>enterWorld(true);$('edit-name').onclick=()=>showWelcome(true);
 document.addEventListener('keydown',e=>{let modal=!$('welcome').classList.contains('hidden')&&!$('welcome').classList.contains('leaving')?$('welcome'):!$('search-overlay').classList.contains('hidden')?$('search-overlay'):!$('about-overlay').classList.contains('hidden')?$('about-overlay'):null;if(e.key==='Escape'){if(modal?.id==='search-overlay'||modal?.id==='about-overlay')closeOverlay(modal.id);else if(modal?.id==='welcome'&&started){$('welcome').classList.add('hidden');app.inert=false;$('edit-name').focus();}else if(!modal)closeCountry();}if(modal&&e.key==='Tab'){const focusable=[...modal.querySelectorAll('button,a,input,select')].filter(x=>x.getClientRects().length&&!x.disabled),first=focusable[0],last=focusable[focusable.length-1];if(!modal.contains(document.activeElement)){e.preventDefault();first?.focus();}else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}});
 window.GeoPrzygodaApp={

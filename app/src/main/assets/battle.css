@@ -59,12 +59,11 @@
 #world-map .battle-route-graphics{pointer-events:none}
 #world-map .battle-organic-fill{opacity:.96}
 #world-map .battle-route-line{fill:none;stroke:#fff1ad;stroke-width:1.8;stroke-dasharray:4 3;stroke-linecap:round;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 2px #251b3b)}
-#world-map .battle-front-halo{fill:#ffe98444;stroke:#ffde83;stroke-width:1.1;vector-effect:non-scaling-stroke}
-#world-map .battle-moving-unit circle:first-child{fill:#fff8d3;stroke:#2c5c63;stroke-width:1.8;vector-effect:non-scaling-stroke}
-#world-map .battle-unit-core{fill:#2c7973}
-#world-map .battle-capital-marker circle:first-child{fill:#ffe4a8;stroke:#2d3b54;stroke-width:1.5;vector-effect:non-scaling-stroke}
-#world-map .battle-capital-marker circle:nth-child(2){fill:#e77947}
-#world-map .battle-capital-marker text{fill:#fffdf0;stroke:#142c45;stroke-width:2.2;paint-order:stroke;stroke-linejoin:round;font-size:9px;font-weight:900}
+#world-map .battle-map-symbol{transform:scale(var(--battle-symbol-scale,1))}
+#world-map .battle-unit-counter{fill:#243851;stroke:#fff1ad;stroke-width:1.3}
+#world-map .battle-unit-infantry{fill:none;stroke:#fff1ad;stroke-width:1.2}
+#world-map .battle-capital-marker path{fill:#ffe4a8;stroke:#2d3b54;stroke-width:1.4}
+#world-map .battle-capital-marker text{fill:#fffdf0;stroke:#142c45;stroke-width:2.2;paint-order:stroke;stroke-linejoin:round;font-size:12px;font-weight:800}
 #world-map .battle-attacking .land{animation:battle-soft-border 1.5s ease-in-out infinite alternate;stroke-dasharray:none!important;stroke:#fce3ac!important;stroke-width:2!important;vector-effect:non-scaling-stroke}
 @keyframes battle-soft-border{from{stroke-opacity:.6}to{stroke-opacity:1}}
 @media(prefers-reduced-motion:reduce){#world-map .battle-attacking .land{animation:none}}
@@ -194,3 +193,22 @@
   .battle-duel img{width:32px;height:22px}
   .battle-live-controls{margin-top:5px}
 }
+
+/* Plan 11: small animated armies with country flags, isolated to battle view. */
+.geo11-armies { position:relative; height:44px; overflow:hidden; pointer-events:none; }
+.battle-paused .geo11-soldier { animation-play-state:paused; }
+.geo11-soldier {
+  position:absolute; top:calc(2px + var(--rank) * 14px); width:19px; height:26px;
+  animation:3.6s ease-in-out var(--delay) infinite both;
+}
+.geo11-left { left:calc(5% + var(--file) * 16px); animation-name:geo11-march-left; }
+.geo11-right { right:calc(5% + var(--file) * 16px); animation-name:geo11-march-right; }
+.geo11-helmet { position:absolute; top:3px; left:6px; width:9px; height:7px; background:#627b5c; border-radius:60% 60% 20% 20%; }
+.geo11-body { position:absolute; top:10px; left:7px; width:7px; height:10px; background:#425c51; border-radius:2px; box-shadow:-3px 9px 0 -2px #273e37,3px 9px 0 -2px #273e37; }
+.geo11-right .geo11-helmet { background:#7c6860; }
+.geo11-right .geo11-body { background:#66564e; }
+.geo11-unit-flag { position:absolute; left:13px; top:1px; width:13px; height:9px; object-fit:contain; border:1px solid #ffffffa0; background:white; }
+.geo11-right .geo11-unit-flag { left:-7px; }
+@keyframes geo11-march-left { 0% {transform:translateX(0) translateY(0)} 45% {transform:translateX(120%) translateY(-2px)} 62% {transform:translateX(145%) translateY(0)} 80%,100% {transform:translateX(108%) translateY(1px)} }
+@keyframes geo11-march-right { 0% {transform:translateX(0) translateY(0)} 45% {transform:translateX(-120%) translateY(2px)} 62% {transform:translateX(-145%) translateY(0)} 80%,100% {transform:translateX(-108%) translateY(-1px)} }
+@media (prefers-reduced-motion:reduce) { .geo11-soldier { animation:none; } }
