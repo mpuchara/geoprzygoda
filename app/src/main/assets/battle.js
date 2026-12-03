@@ -518,6 +518,8 @@
     advanceFrame = null;
     if (!advanceScene) return;
     advanceScene.host.classList.remove('battle-attacking');
+    advanceScene.viewportObserver.disconnect();
+    window.removeEventListener('resize', advanceScene.resizeSymbols);
     for (const node of advanceScene.nodes) node.remove();
     advanceScene = null;
   }
@@ -613,11 +615,6 @@
     const a=routeNodes[i],b=routeNodes[i+1];
     unit.setAttribute('transform','translate('+(a.x+(b.x-a.x)*f)+','+(a.y+(b.y-a.y)*f)+')');
     route.setAttribute('stroke-dashoffset',String(34-34*march));
-    // A small frontline halo follows the edge without drawing an artificial
-    // vertical country-wide border.
-    scene.glow.setAttribute('cx',String(a.x+(b.x-a.x)*f));
-    scene.glow.setAttribute('cy',String(a.y+(b.y-a.y)*f));
-    scene.glow.setAttribute('r',String(base*(.7+progress*.3)));
   }
   function createAdvance(targetId) {
     clearAdvance();
@@ -677,40 +674,42 @@
       ' Q'+(entry.x+dx*.5-dy/len*bend*2)+','+(entry.y+dy*.5+dx/len*bend*2)+
       ' '+goal.x+','+goal.y);
     graphics.append(route);
-    const glow=make('circle');
-    glow.classList.add('battle-front-halo');
-    graphics.append(glow);
     const unit=make('g');
     unit.classList.add('battle-moving-unit');
-    const unitRing=make('circle');
-    unitRing.setAttribute('r','5');
-    const unitCore=make('circle');
-    unitCore.setAttribute('r','2');
-    unitCore.classList.add('battle-unit-core');
-    const banner = make('rect');
+    const unitSymbol=make('g');
+    unitSymbol.classList.add('battle-map-symbol');
+    const counter=make('path');
+    counter.classList.add('battle-unit-counter');
+    counter.setAttribute('d','M-10,-6H10V6H-10Z');
+    const infantry=make('path');
+    infantry.classList.add('battle-unit-infantry');
+    infantry.setAttribute('d','M-6,-3L6,3M-6,3L6,-3');
+    const banner=make('image');
     banner.classList.add('battle-unit-banner');
-    banner.setAttribute('x','3');
-    banner.setAttribute('y','-9');
-    banner.setAttribute('width','8');
-    banner.setAttribute('height','5');
-    banner.setAttribute('fill',fill);
-    unit.append(unitRing,unitCore,banner);
+    banner.setAttribute('x','-7');
+    banner.setAttribute('y','-18');
+    banner.setAttribute('width','14');
+    banner.setAttribute('height','10');
+    banner.setAttribute('href',$('battle-flag-left').src);
+    unitSymbol.append(counter,infantry,banner);
+    unit.append(unitSymbol);
     graphics.append(unit);
     const marker=make('g');
     marker.classList.add('battle-capital-marker');
     marker.setAttribute('transform','translate('+goal.x+','+goal.y+')');
-    const outer=make('circle');
-    outer.setAttribute('r','5');
-    const inner=make('circle');
-    inner.setAttribute('r','2');
-    marker.append(outer,inner);
+    const capitalSymbol=make('g');
+    capitalSymbol.classList.add('battle-map-symbol');
+    const diamond=make('path');
+    diamond.setAttribute('d','M0,-5L5,0L0,5L-5,0Z');
+    capitalSymbol.append(diamond);
     if(goal.city){
       const label=make('text');
       label.setAttribute('x','8');
-      label.setAttribute('y','-7');
-      label.textContent='★ '+goal.city;
-      marker.append(label);
+      label.setAttribute('y','-6');
+      label.textContent=goal.city;
+      capitalSymbol.append(label);
     }
+    marker.append(capitalSymbol);
     graphics.append(marker);
     host.classList.add('battle-attacking');
     const radius=Math.max(...[
@@ -721,8 +720,28 @@
       || createBattleSectors(box, goal, routeNodes, seed, radius, make, clip.id);
     const {grid, sectors} = sectorLayer;
     host.append(ink, grid, graphics);
+    // Keep counters and the capital label legible without letting them cover
+    // provinces at close zoom. Scale only when the view or its size changes.
+    let viewportWidth=svg.clientWidth;
+    let viewportHeight=svg.clientHeight;
+    const scaleSymbols=()=>{
+      const {width,height}=svg.viewBox.baseVal;
+      if(viewportWidth && viewportHeight)
+        graphics.style.setProperty('--battle-symbol-scale',String(Math.max(
+          width/viewportWidth,height/viewportHeight)));
+    };
+    const viewportObserver=new MutationObserver(scaleSymbols);
+    viewportObserver.observe(svg,{attributes:true,attributeFilter:['viewBox']});
+    const resizeSymbols=()=>{
+      viewportWidth=svg.clientWidth;
+      viewportHeight=svg.clientHeight;
+      scaleSymbols();
+    };
+    window.addEventListener('resize',resizeSymbols);
+    scaleSymbols();
     advanceScene={
-      nodes:[ink,grid,graphics,clip],host,frontShape:ink,route,unit,glow,
+      nodes:[ink,grid,graphics,clip],host,frontShape:ink,route,unit,
+      viewportObserver,resizeSymbols,
       goal,entry,sourceCity,seed,routeNodes,box,radius,sectors,
       realProvinces: !!sectorLayer.real
     };

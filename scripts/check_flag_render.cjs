@@ -432,6 +432,11 @@ async function run() {
     });
     if (marching.flags !== 2 || !marching.paused || !marching.resumed)
       throw Error('Poland–Belarus battle animation: ' + JSON.stringify(marching));
+    await page.waitForFunction(() => {
+      const marker = document.querySelector('.battle-unit-counter');
+      const width = marker?.getBoundingClientRect().width;
+      return width >= 18 && width <= 22 && !document.querySelector('.battle-route-graphics circle');
+    });
     await page.screenshot({path: path.join(reportDir, 'poland-belarus-battle.png')});
     await page.evaluate(() => window.GeoPrzygodaBattle.stop());
     if (await page.locator('.geo11-armies').count())
