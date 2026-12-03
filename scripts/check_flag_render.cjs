@@ -384,6 +384,9 @@ async function run() {
     if(plan7Duel.answers!==4 || !plan7Duel.disabled || !plan7Duel.next)
       throw Error('Plan 7 local duel failure: '+JSON.stringify(plan7Duel));
     await page.reload({waitUntil:'load'});
+    await page.locator('#welcome').waitFor({state:'hidden'});
+    if (!(await page.locator('#username-display').textContent()).includes('Gość'))
+      throw Error('Guest choice was not restored after restarting the app');
     await page.waitForFunction(() => !!window.GeoPrzygodaPlan7,
       null, {timeout:12000});
     const persistedPlan7 = await page.evaluate(() => ({
@@ -407,6 +410,8 @@ async function run() {
     if(!banner) throw Error('Plan 7 player banner missing in campaign');
 
     await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.reload({waitUntil:'load'});
+    await page.locator('#welcome').waitFor({state:'hidden'});
     await page.evaluate(() => {
       window.GeoPrzygodaBattle.start('POL', 'BLR', 0, 'free');
       const target = document.getElementById('battle-target');
@@ -438,9 +443,8 @@ async function run() {
     await page.reload({waitUntil:'load'});
     await page.waitForFunction(() => !!document.getElementById('open-islands'),
       null, {timeout:12000});
-    await page.evaluate(() => document.getElementById('skip-name')?.click());
+    await page.locator('#welcome').waitFor({state:'hidden'});
     const plan10Islands = await page.evaluate(() => {
-      const map = document.getElementById('world-map');
       const dot = document.querySelector('#small-countries .small-marker .dot');
       const circlesHidden = !!dot && getComputedStyle(dot).display === 'none';
       document.getElementById('open-islands').click();
@@ -450,11 +454,12 @@ async function run() {
       azores?.click();
       return {
         circlesHidden, menuOpen, entries:entries.length,
-        zoom:map.viewBox.baseVal.width,
         portugalSelected:!!document.querySelector('#info-PRT.country-sheet.active'),
         islandMenuClosed:document.getElementById('islands-overlay').classList.contains('hidden')
       };
     });
+    await page.waitForFunction(() => document.getElementById('world-map').viewBox.baseVal.width <= 90);
+    plan10Islands.zoom = await page.evaluate(() => document.getElementById('world-map').viewBox.baseVal.width);
     if(!plan10Islands.circlesHidden || !plan10Islands.menuOpen ||
        plan10Islands.entries < 15 || plan10Islands.zoom > 90 ||
        !plan10Islands.portugalSelected || !plan10Islands.islandMenuClosed)

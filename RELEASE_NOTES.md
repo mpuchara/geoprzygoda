@@ -4,6 +4,7 @@ GeoPrzygoda — integracja mapy Android
 - Do atlasu dodano wyszukiwarkę wysp i archipelagów oraz szczegółowe dane Natural Earth 1:10m. Małe wyspy w widoku świata mają jednolite wypełnienie, z zachowaniem zaakceptowanego układu Kanady.
 - Aktualizowanie flag przy zbliżeniu jest wstrzymywane do zakończenia gestu, także podczas gestu dwoma palcami.
 - W panelu istniejącej kampanii pojawiają się animowane oddziały z flagami. Animację zatrzymuje pauza, a zakończenie bitwy zamyka warstwę oddziałów.
+- Ekran powitalny zapamiętuje również wybór gry jako gość.
 - Baza pochodzi z #37 wraz z #42–#43, poprawkami #44–#45 i animacją z #41. Zawiera odpowiedniki wyszukiwarki z #35 oraz mechanizmów renderowania rozpatrywanych w #31, #32, #34, #36 i #39.
 
 Do odbioru na Samsungu pozostają kształty i kompletność symboli flag, płynność mapy i aktualizacja APK z zachowaniem zapisu. Ruch wojsk między prowincjami, kontrataki, osobne światy, Kronika Świata i historyczna geometria 1939–1945 pozostają w planie rozwoju.

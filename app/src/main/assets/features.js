@@ -1029,10 +1029,9 @@
   }
   updateMusicButton();
 
-  // The first welcome screen is only shown until a real, nonempty nickname is
-  // saved. Guests do not create a fake account and can set a nickname later.
+  // Restore an existing nickname or the guest's choice to skip the prompt.
   const savedPlayerName = readStore('geo-player-name').trim();
-  if (savedPlayerName) {
+  if (savedPlayerName || readStore('geo-welcome-completed') === 'yes') {
     $('username').value = savedPlayerName.slice(0, 24);
     enterWorld(false);
   }

@@ -80,7 +80,7 @@ async function main(){
     await sleep(250);
   }
   if(!ready)throw Error('Map not loaded in Android WebView at '+url);
-  await evaluate('document.getElementById("skip-name")?.click()');
+  await evaluate('document.querySelector("#welcome:not(.hidden):not(.leaving) #skip-name")?.click()');
   let complete=false;
   for(let i=0;i<160;i++){
     complete=await evaluate('!!window.GeoPrzygodaFlagStatus?.().complete');
