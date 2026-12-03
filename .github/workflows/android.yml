@@ -112,7 +112,6 @@ jobs:
 
   webview:
     name: Test Android WebView on emulator
-    if: github.event_name == 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -168,7 +167,7 @@ jobs:
 
   publish:
     name: Publish APK download
-    needs: build
+    needs: [build, webview]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5

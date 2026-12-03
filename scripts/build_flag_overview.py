@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape
 
 import cairosvg
-from PIL import Image, ImageChops, ImageColor, ImageOps
+from PIL import Image, ImageChops, ImageColor
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "app/src/main/assets"
@@ -174,7 +174,14 @@ def main():
         texture = ASSETS / "flag-textures" / (code + ".png")
         if not texture.is_file():
             raise RuntimeError(f"Missing PNG texture {texture}")
-        flag = Image.open(texture).convert("RGBA")
+        with Image.open(texture) as image:
+            flag = image.convert("RGBA")
+        # Textures are generated on a 256×192 canvas. Strip transparent
+        # padding before fitting flags so bands and backing use real pixels.
+        if country_id != "CAN":
+            artwork = flag.getchannel("A").getbbox()
+            if artwork:
+                flag = flag.crop(artwork)
         for element in anchor.findall("svg:path", NS):
             for island in individual_islands(element.get("d", "")):
                 if paint_piece(world, flag, island, country_id in stripes,

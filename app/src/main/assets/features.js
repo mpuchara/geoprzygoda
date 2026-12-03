@@ -345,8 +345,7 @@
       image.setAttribute('href',asset);
       image.setAttributeNS('http://www.w3.org/1999/xlink','href',asset);
     }
-    const fit = stripeOnlyCountries.has(country.id)
-      ? 'none' : (emblemBackgrounds.has(country.id) ? 'xMidYMid meet' : 'xMidYMid slice');
+    const fit = stripeOnlyCountries.has(country.id) ? 'none' : 'xMidYMid meet';
     if (image.getAttribute('preserveAspectRatio') !== fit)
       image.setAttribute('preserveAspectRatio',fit);
     // At close zoom the clipped PNG owns the flag pixels. Never draw the
@@ -359,18 +358,19 @@
   let geo8ZoomPieceIndex = 0, geo8ZoomPieces = null;
   // Avoid synchronous getBBox and PNG uploads while the player is dragging.
   // Rebuild the visible flag overlays once the gesture has settled.
-  let geo8GestureActive = false;
+  const geo8GesturePointers = new Set();
   let geo8GestureResume = null;
-  function geo8EndGesture() {
-    geo8GestureActive = false;
+  function geo8EndGesture(event) {
+    if (!geo8GesturePointers.delete(event.pointerId) || geo8GesturePointers.size) return;
     if (geo8GestureResume !== null) clearTimeout(geo8GestureResume);
     geo8GestureResume = setTimeout(() => {
       geo8GestureResume = null;
       geo8QueueZoomPhotos();
     }, 180);
   }
-  map.addEventListener('pointerdown', () => {
-    geo8GestureActive = true;
+  map.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    geo8GesturePointers.add(event.pointerId);
     if (geo8GestureResume !== null) clearTimeout(geo8GestureResume);
     geo8GestureResume = null;
     if (geo8ZoomFrame !== null) cancelAnimationFrame(geo8ZoomFrame);
@@ -378,9 +378,10 @@
   }, {passive:true});
   map.addEventListener('pointerup', geo8EndGesture, {passive:true});
   map.addEventListener('pointercancel', geo8EndGesture, {passive:true});
+  map.addEventListener('lostpointercapture', geo8EndGesture, {passive:true});
   function geo8PhotoBatch() {
     geo8ZoomFrame = null;
-    if (!geo8Android || geo8GestureActive || !map.classList.contains('geo8-zoom-flags') ||
+    if (!geo8Android || geo8GesturePointers.size || !map.classList.contains('geo8-zoom-flags') ||
         app.classList.contains('battle-running')) return;
     const view = map.viewBox.baseVal;
     const start = performance.now();

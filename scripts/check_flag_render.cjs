@@ -406,6 +406,32 @@ async function run() {
     });
     if(!banner) throw Error('Plan 7 player banner missing in campaign');
 
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.evaluate(() => {
+      window.GeoPrzygodaBattle.start('POL', 'BLR', 0, 'free');
+      const target = document.getElementById('battle-target');
+      target.value = 'BLR';
+      target.dispatchEvent(new Event('change', { bubbles: true }));
+      document.getElementById('battle-attack').click();
+    });
+    await page.waitForFunction(() => document.querySelectorAll('.geo11-soldier').length === 12);
+    const marching = await page.evaluate(() => {
+      const groups = [...document.querySelectorAll('.geo11-soldier')];
+      const flags = new Set(groups.map(unit => unit.querySelector('img').src));
+      const pause = document.getElementById('battle-pause');
+      pause.click();
+      const paused = groups.every(unit => getComputedStyle(unit).animationPlayState === 'paused');
+      pause.click();
+      const resumed = groups.every(unit => getComputedStyle(unit).animationPlayState === 'running');
+      return { flags: flags.size, paused, resumed };
+    });
+    if (marching.flags !== 2 || !marching.paused || !marching.resumed)
+      throw Error('Poland–Belarus battle animation: ' + JSON.stringify(marching));
+    await page.screenshot({path: path.join(reportDir, 'poland-belarus-battle.png')});
+    await page.evaluate(() => window.GeoPrzygodaBattle.stop());
+    if (await page.locator('.geo11-armies').count())
+      throw Error('Closing a battle left animated units mounted');
+
 
     // Plan 10: the parallel island-finder survives, synthetic circles are
     // invisible, and a real archipelago zoom keeps the country sheet usable.
@@ -445,12 +471,13 @@ async function run() {
       flagsToggle: toggled,
       restoredOverviewGeometry: true,
       battleForeignFlag: conquest,
-      screenshotFiles: ['world.png', ...zoomTargets.map(x => x.toLowerCase() + '-zoom.png')],
+      screenshotFiles: ['world.png', 'poland-belarus-battle.png',
+        ...zoomTargets.map(x => x.toLowerCase() + '-zoom.png')],
       plan6Encyclopedia: plan6,
       plan6History: historyCheck,
       plan6RememberedName: remembered,
       plan7Menu, plan7Challenges, plan7Shop, plan7History, plan7Duel, persistedPlan7,
-      plan10Islands,
+      plan10Islands, marching,
       browserErrors: pageErrors
     };
     fs.writeFileSync(path.join(reportDir,'report.json'), JSON.stringify(summary,null,2));

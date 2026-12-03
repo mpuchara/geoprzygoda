@@ -873,6 +873,7 @@
     app.classList.remove('battle-running');
     $('battlefield').classList.add('hidden');
     $('battlefield').classList.remove('running');
+    $('battlefield').querySelector('.geo11-armies')?.remove();
     restoreOriginalColors();
     paint();
   }
@@ -939,17 +940,19 @@
   // Plan 11: lightweight original marching units in the existing battlefield.
   // Each unit carries the actual local SVG flag; CSS handles animation without
   // per-frame JavaScript or external assets.
-  function renderMarchingArmies(attacker, defender) {
+  function renderMarchingArmies() {
     const field = $('battlefield');
     field.querySelector('.geo11-armies')?.remove();
     const layer = document.createElement('div');
     layer.className = 'geo11-armies';
     layer.setAttribute('aria-hidden', 'true');
-    for (const [side, country] of [['left', attacker], ['right', defender]]) {
+    for (const side of ['left', 'right']) {
+      const flagSource = $('battle-flag-' + side).src;
       for (let index = 0; index < 6; index++) {
         const soldier = document.createElement('span');
         soldier.className = 'geo11-soldier geo11-' + side;
-        soldier.style.setProperty('--unit', String(index));
+        soldier.style.setProperty('--rank', String(Math.floor(index / 3)));
+        soldier.style.setProperty('--file', String(index % 3));
         soldier.style.setProperty('--delay', (index * 0.14) + 's');
         const helmet = document.createElement('span');
         helmet.className = 'geo11-helmet';
@@ -957,13 +960,13 @@
         body.className = 'geo11-body';
         const flag = document.createElement('img');
         flag.className = 'geo11-unit-flag';
-        flag.src = 'flags/' + country.code.toLowerCase() + '.svg';
+        flag.src = flagSource;
         flag.alt = '';
         soldier.append(helmet, body, flag);
         layer.append(soldier);
       }
     }
-    field.append(layer);
+    field.querySelector('.battle-duel').after(layer);
   }
   async function attack() {
     if (!game || fighting || !selectedTarget || !frontier().includes(selectedTarget)) return;
@@ -1001,7 +1004,7 @@
     $('battle-flag-left').alt = 'Flaga ' + attacker.n;
     $('battle-flag-right').src = 'flags/' + defender.code.toLowerCase() + '.svg';
     $('battle-flag-right').alt = 'Flaga ' + defender.n;
-    renderMarchingArmies(attacker, defender);
+    renderMarchingArmies();
     $('battle-balance').textContent = attackerRoll + ' pkt ⚔️ ' + defenderRoll + ' pkt';
     $('battle-message').textContent = 'Trwa bitwa o ' + defender.n + '...';
     focusCountry(defenderId);
