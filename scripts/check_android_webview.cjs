@@ -43,7 +43,8 @@ async function connect(){
         const id=++serial;
         const timer=setTimeout(()=>{
           pending.delete(id);
-          reject(Error('Android WebView did not respond to '+method));
+          const expression=params.expression?.slice(0,90);
+          reject(Error('Android WebView did not respond to '+method+(expression?' ('+expression+')':'')));
         },12000);
         pending.set(id,{resolve,reject,timer});
         ws.send(JSON.stringify({id,method,params}));
@@ -54,6 +55,11 @@ async function connect(){
         if(result.exceptionDetails)throw Error(result.exceptionDetails.text);
         return result.result?.value;
       };
+      // Enable Runtime before evaluation on the native WebView page target,
+      // as in the emulator-tested session sequence.
+      try { await call('Runtime.enable'); }
+      catch(error) { ws.terminate(); throw error; }
+      console.log('Android WebView DevTools Runtime enabled');
       return {ws,evaluate,url:target.url};
     }
     await sleep(400);
@@ -93,6 +99,7 @@ async function checkWebView(evaluate,url){
     await sleep(250);
   }
   if(!ready)throw Error('Map not loaded in Android WebView at '+url);
+  console.log('Android WebView map entry point found');
   await evaluate('document.querySelector("#welcome:not(.hidden):not(.leaving) #skip-name")?.click()');
   let complete=false;
   for(let i=0;i<160;i++){
@@ -103,6 +110,7 @@ async function checkWebView(evaluate,url){
   if(!complete)throw Error('Flag init not completed in WebView');
   const evidence=await evaluate('('+inspectFlags.toString()+')()');
   fs.writeFileSync('webview-evidence/report.json',JSON.stringify(evidence,null,2));
+  console.log('Android WebView flag overview',JSON.stringify(evidence));
   saveScreen('webview');
   // Verify the historical 1.0.26 SVG fallback and direct PNG clipping at a
   // real close-up, not only the pre-rasterized global overview.
@@ -137,7 +145,6 @@ async function checkWebView(evaluate,url){
   fs.writeFileSync('webview-evidence/zoom-report.json',
     JSON.stringify(zoomCheck,null,2));
   console.log('Plan 10 Netherlands close-up',JSON.stringify(zoomCheck));
-  console.log(JSON.stringify(evidence,null,2));
   if(!evidence.mapHasFlags||!evidence.rasterVisible||!evidence.borderVisible||
      evidence.rasterSrc!=='flag-overview.png'||evidence.flagCount<230||
      evidence.flagScale<2||evidence.actualCountryCount<190||
